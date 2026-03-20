@@ -25,6 +25,7 @@ const navItems = [
   { icon: Users, label: 'Padres', path: '/owners' },
   { icon: UserCheck, label: 'Cuidadores', path: '/employees' },
   { icon: CalendarCheck, label: 'Asistencia', path: '/attendance' },
+  { icon: CalendarDays, label: 'Agenda', path: '/agenda' },
   { icon: ClipboardList, label: 'Servicios', path: '/services' },
   { icon: Settings, label: 'Configuración', path: '/settings' },
 ];
