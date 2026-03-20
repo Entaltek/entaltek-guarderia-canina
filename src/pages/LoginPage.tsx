@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -245,6 +245,13 @@ export default function LoginPage() {
                   )}
                 </Button>
               </form>
+
+              <p className="text-center text-sm mt-5" style={{ color: `hsl(var(--login-text))` }}>
+                ¿No tienes cuenta?{" "}
+                <Link to="/register" className="font-semibold underline" style={{ color: `hsl(var(--primary))` }}>
+                  Crear cuenta
+                </Link>
+              </p>
             </motion.div>
           </motion.div>
         )}
