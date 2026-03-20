@@ -25,6 +25,7 @@ const App = () => (
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<Index />} />
+          <Route path="/login" element={<LoginPage />} />
           <Route path="/splash" element={<SplashScreen />} />
           <Route path="/dogs" element={<Dogs />} />
           <Route path="/owners" element={<Owners />} />
