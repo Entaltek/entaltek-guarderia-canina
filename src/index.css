@@ -99,6 +99,15 @@
     --shadow-card: 0 8px 30px -8px hsl(20 16% 24% / 0.12);
     --shadow-hover: 0 12px 40px -8px hsl(35 85% 58% / 0.35);
 
+    /* Login theme - Perromies */
+    --login-bg-gradient: linear-gradient(to top right, #fff1eb 0%, #f9e4c8 100%);
+    --login-glass-bg: rgba(255, 255, 255, 0.15);
+    --login-glass-border: 1px solid rgba(255, 255, 255, 0.6);
+    --login-glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+    --login-text: 20 16% 24%;
+    --login-input-bg: rgba(255, 255, 255, 0.4);
+    --login-input-border: rgba(0, 0, 0, 0.1);
+
     --sidebar-background: 38 85% 95%;
     --sidebar-foreground: 20 16% 24%;
     --sidebar-primary: 35 85% 58%;
