@@ -9,6 +9,7 @@ import AvailabilitySidebar from '@/components/agenda/AvailabilitySidebar';
 import EventDetailPanel from '@/components/agenda/EventDetailPanel';
 import NewReservationModal from '@/components/agenda/NewReservationModal';
 import 'react-big-calendar/lib/css/react-big-calendar.css';
+import '@/styles/agenda-calendar.css';
 
 const locales = { es };
 const localizer = dateFnsLocalizer({ format, parse, startOfWeek: () => startOfWeek(new Date(), { weekStartsOn: 1 }), getDay, locales });
