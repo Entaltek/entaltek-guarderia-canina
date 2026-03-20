@@ -32,6 +32,12 @@ export function Sidebar() {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    // Replace with real auth logout when backend is connected
+    navigate('/login');
+  };
 
   return (
     <>
