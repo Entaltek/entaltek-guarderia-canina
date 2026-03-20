@@ -105,23 +105,37 @@ export function Sidebar() {
           })}
         </nav>
 
-        {/* Collapse Toggle (Desktop) */}
-        <div className="p-4 border-t border-border hidden lg:block">
+        {/* Logout & Collapse Toggle */}
+        <div className="p-4 border-t border-border space-y-2">
           <Button
             variant="ghost"
             size="sm"
-            className="w-full justify-center"
-            onClick={() => setCollapsed(!collapsed)}
-          >
-            {collapsed ? (
-              <ChevronRight className="h-5 w-5" />
-            ) : (
-              <>
-                <ChevronLeft className="h-5 w-5 mr-2" />
-                <span>Colapsar</span>
-              </>
+            className={cn(
+              "w-full text-destructive hover:bg-destructive/10 hover:text-destructive",
+              collapsed ? "justify-center" : "justify-start"
             )}
+            onClick={handleLogout}
+          >
+            <LogOut className="h-5 w-5 flex-shrink-0" />
+            {!collapsed && <span className="ml-2">Cerrar Sesión</span>}
           </Button>
+          <div className="hidden lg:block">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="w-full justify-center"
+              onClick={() => setCollapsed(!collapsed)}
+            >
+              {collapsed ? (
+                <ChevronRight className="h-5 w-5" />
+              ) : (
+                <>
+                  <ChevronLeft className="h-5 w-5 mr-2" />
+                  <span>Colapsar</span>
+                </>
+              )}
+            </Button>
+          </div>
         </div>
       </aside>
 
