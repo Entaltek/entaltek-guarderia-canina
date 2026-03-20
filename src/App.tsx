@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Index from "./pages/Index";
 import SplashScreen from "./pages/SplashScreen";
+import LoginPage from "./pages/LoginPage";
 import Dogs from "./pages/Dogs";
 import Owners from "./pages/Owners";
 import Employees from "./pages/Employees";
