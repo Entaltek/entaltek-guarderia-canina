@@ -7,6 +7,7 @@ import {
   Dog,
   Users,
   CalendarCheck,
+  CalendarDays,
   Settings,
   ChevronLeft,
   ChevronRight,
