@@ -77,7 +77,10 @@ const messages = {
 
 export default function Agenda() {
   const [events, setEvents] = useState<AgendaEvent[]>(initialEvents);
-  const [view, setView] = useState<ViewType>('week');
+  // En celular la semana deja los nombres ilegibles: abre en vista de día.
+  const [view, setView] = useState<ViewType>(() =>
+    typeof window !== 'undefined' && window.innerWidth < 768 ? 'day' : 'week'
+  );
   const [date, setDate] = useState(new Date());
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [selectedEvent, setSelectedEvent] = useState<AgendaEvent | null>(null);
@@ -128,7 +131,7 @@ export default function Agenda() {
 
   return (
     <MainLayout>
-      <div className="flex h-[calc(100vh-2rem)] gap-4">
+      <div className="flex h-[calc(100dvh-9.5rem)] lg:h-[calc(100vh-4rem)] gap-4">
         {/* Main calendar area */}
         <div className="flex-1 flex flex-col min-w-0">
           {/* Header */}
@@ -137,7 +140,7 @@ export default function Agenda() {
               <h2 className="text-2xl font-display font-bold text-foreground">Agenda</h2>
               <p className="text-sm text-muted-foreground capitalize">{dateRange}</p>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 flex-wrap">
               {/* View tabs */}
               <div className="flex bg-muted rounded-xl p-1">
                 {(['day', 'week', 'month'] as ViewType[]).map((v) => (
@@ -167,7 +170,7 @@ export default function Agenda() {
               </div>
 
               <Button variant="gradient" className="gap-2" onClick={() => { setNewSlotStart(null); setShowNewReservation(true); }}>
-                <Plus className="h-4 w-4" /> Nueva Reservación
+                <Plus className="h-4 w-4" /> Nueva reservación
               </Button>
 
               <Button variant="ghost" size="icon" onClick={() => setSidebarOpen(!sidebarOpen)}>
@@ -189,6 +192,13 @@ export default function Agenda() {
               onSelectSlot={handleSelectSlot}
               selectable
               eventPropGetter={eventStyleGetter}
+              scrollToTime={(() => {
+                const sameDay = events
+                  .filter((e) => new Date(e.start).toDateString() === date.toDateString())
+                  .map((e) => new Date(e.start).getHours());
+                const h = sameDay.length ? Math.max(7, Math.min(...sameDay)) : 7;
+                return new Date(2026, 0, 1, h, 0);
+              })()}
               min={new Date(2026, 0, 1, 7, 0)}
               max={new Date(2026, 0, 1, 21, 0)}
               step={30}

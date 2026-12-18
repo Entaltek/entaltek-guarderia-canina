@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -13,14 +13,13 @@ import {
   ChevronRight,
   Bone,
   ClipboardList,
-  Menu,
   X,
   UserCheck,
   LogOut,
 } from 'lucide-react';
 
 const navItems = [
-  { icon: LayoutDashboard, label: 'Dashboard', path: '/' },
+  { icon: LayoutDashboard, label: 'Inicio', path: '/' },
   { icon: Dog, label: 'Perrihijos', path: '/dogs' },
   { icon: Users, label: 'Padres', path: '/owners' },
   { icon: UserCheck, label: 'Cuidadores', path: '/employees' },
@@ -30,9 +29,35 @@ const navItems = [
   { icon: Settings, label: 'Configuración', path: '/settings' },
 ];
 
-export function Sidebar() {
+interface SidebarProps {
+  mobileOpen: boolean;
+  onMobileOpenChange: (open: boolean) => void;
+}
+
+export function Sidebar({ mobileOpen, onMobileOpenChange: setMobileOpen }: SidebarProps) {
   const [collapsed, setCollapsed] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' && window.innerWidth < 1024);
+
+  useEffect(() => {
+    const onResize = () => setIsMobile(window.innerWidth < 1024);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  useEffect(() => {
+    if (!(mobileOpen && isMobile)) return;
+    // El panel no recibe foco hasta terminar su animación de entrada (300 ms).
+    const id = window.setTimeout(() => closeRef.current?.focus(), 320);
+    return () => window.clearTimeout(id);
+  }, [mobileOpen, isMobile]);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setMobileOpen(false); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [mobileOpen, setMobileOpen]);
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -43,16 +68,6 @@ export function Sidebar() {
 
   return (
     <>
-      {/* Mobile Toggle */}
-      <Button
-        variant="ghost"
-        size="icon"
-        className="fixed top-4 left-4 z-50 lg:hidden"
-        onClick={() => setMobileOpen(!mobileOpen)}
-      >
-        {mobileOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-      </Button>
-
       {/* Mobile Overlay */}
       {mobileOpen && (
         <div
@@ -63,14 +78,27 @@ export function Sidebar() {
 
       {/* Sidebar */}
       <aside
+        aria-label="Menú principal"
+        role={mobileOpen && isMobile ? 'dialog' : undefined}
+        aria-modal={mobileOpen && isMobile ? true : undefined}
         className={cn(
           "fixed left-0 top-0 h-full bg-card border-r border-border z-50 transition-all duration-300 flex flex-col",
           collapsed ? "w-20" : "w-64",
-          mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
+          mobileOpen ? "translate-x-0" : "-translate-x-full invisible lg:visible lg:translate-x-0"
         )}
       >
         {/* Logo */}
         <div className="p-4 flex items-center gap-3 border-b border-border">
+          <Button
+            ref={closeRef}
+            variant="ghost"
+            size="icon"
+            className="lg:hidden order-last ml-auto"
+            aria-label="Cerrar menú"
+            onClick={() => setMobileOpen(false)}
+          >
+            <X className="h-5 w-5" />
+          </Button>
           <div className="w-12 h-12 rounded-2xl gradient-warm flex items-center justify-center shadow-soft flex-shrink-0">
             <Bone className="h-6 w-6 text-primary-foreground" />
           </div>
@@ -119,7 +147,7 @@ export function Sidebar() {
             onClick={handleLogout}
           >
             <LogOut className="h-5 w-5 flex-shrink-0" />
-            {!collapsed && <span className="ml-2">Cerrar Sesión</span>}
+            {!collapsed && <span className="ml-2">Cerrar sesión</span>}
           </Button>
           <div className="hidden lg:block">
             <Button

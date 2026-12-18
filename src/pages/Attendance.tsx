@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { MainLayout } from '@/components/layout/MainLayout';
-import { mockCheckIns, mockDogs, mockOwners, mockAttendanceHistory, mockEmployees } from '@/data/mockData';
+import { mockDogs, mockOwners } from '@/data/mockData';
+import { attendanceStore, useAttendance } from '@/data/attendanceStore';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { QuickCheckInModal } from '@/components/dashboard/QuickCheckInModal';
@@ -14,7 +15,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { format } from 'date-fns';
+import { format, isToday } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { Plus, LogOut, Clock, CalendarCheck, UserCheck, History } from 'lucide-react';
 import { toast } from 'sonner';
@@ -27,8 +28,15 @@ export default function Attendance() {
   const [dogModalOpen, setDogModalOpen] = useState(false);
   const [activeTab, setActiveTab] = useState('active');
 
-  const activeCheckIns = mockCheckIns.filter((c) => c.status === 'active');
-  const historyCheckIns = mockAttendanceHistory;
+  const all = useAttendance();
+  const activeCheckIns = all
+    .filter((c) => c.status === 'active')
+    .sort((a, b) => +new Date(b.checkInTime) - +new Date(a.checkInTime));
+  const historyCheckIns = all
+    .filter((c) => c.status === 'completed')
+    .sort((a, b) => +new Date(b.checkOutTime ?? b.checkInTime) - +new Date(a.checkOutTime ?? a.checkInTime));
+  const CAPACITY = 20;
+  const when = (d: Date | string) => format(new Date(d), isToday(new Date(d)) ? "'hoy' HH:mm" : 'dd/MM HH:mm');
 
   const {
     currentItems: currentActiveItems,
@@ -50,10 +58,74 @@ export default function Attendance() {
     itemsPerPage: 10,
   });
 
-  const handleCheckOut = (dogName: string) => {
-    toast.success(`¡${dogName} ha salido! 👋`, {
-      description: 'Check-out registrado exitosamente',
+  const handleCheckOut = (checkIn: CheckIn) => {
+    const done = attendanceStore.checkOut(checkIn.id);
+    if (!done) return;
+    toast.success(`Salida de ${checkIn.dogName} registrada`, {
+      description: `A las ${format(done.checkOutTime as Date, 'HH:mm')} · pasó al historial`,
+      action: {
+        label: 'Deshacer',
+        onClick: () => {
+          if (!attendanceStore.undoCheckOut(checkIn.id)) {
+            toast.error(`No se puede deshacer: ${checkIn.dogName} ya tiene una entrada nueva.`);
+          }
+        },
+      },
     });
+  };
+
+  const dogAvatar = (checkIn: CheckIn, size = 'w-10 h-10') => {
+    const dog = mockDogs.find((d) => d.id === checkIn.dogId);
+    return (
+      <div className={`${size} rounded-xl overflow-hidden bg-muted flex-shrink-0`}>
+        {dog?.photo ? (
+          <img src={dog.photo} alt="" className="w-full h-full object-cover" />
+        ) : (
+          <div className="w-full h-full gradient-warm flex items-center justify-center text-sm font-bold text-primary-foreground">
+            {checkIn.dogName.charAt(0)}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  // Tarjeta para celular: la acción principal (salida) siempre visible.
+  const renderCheckInCard = (checkIn: CheckIn, showCheckOut = true) => {
+    const dog = mockDogs.find((d) => d.id === checkIn.dogId);
+    return (
+      <li key={checkIn.id} className="glass-card p-4 animate-fade-in">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            className="flex-1 min-w-0 flex items-center gap-3 text-left"
+            onClick={() => handleRowClick(checkIn.dogId)}
+            aria-label={`Ver ficha de ${checkIn.dogName}`}
+          >
+            {dogAvatar(checkIn, 'w-12 h-12')}
+            <span className="flex-1 min-w-0">
+              <span className="block font-semibold text-foreground">{checkIn.dogName}</span>
+              <span className="block text-xs text-muted-foreground truncate">
+                {dog?.breed} · {checkIn.ownerName}
+              </span>
+            </span>
+          </button>
+          <Badge variant={checkIn.serviceType === 'hotel' ? 'default' : 'secondary'}>
+            {checkIn.serviceType === 'hotel' ? 'Hotel' : 'Guardería'}
+          </Badge>
+        </div>
+        <dl className="grid grid-cols-3 gap-2 mt-3 text-xs">
+          <div><dt className="text-muted-foreground">Entrada</dt><dd className="font-semibold">{format(new Date(checkIn.checkInTime), 'dd/MM HH:mm')}</dd></div>
+          <div><dt className="text-muted-foreground">{checkIn.checkOutTime ? 'Salida' : 'Salida est.'}</dt><dd className="font-semibold">{checkIn.checkOutTime ? format(new Date(checkIn.checkOutTime), 'dd/MM HH:mm') : checkIn.expectedCheckOut ? when(checkIn.expectedCheckOut) : '—'}</dd></div>
+          <div><dt className="text-muted-foreground">Cuidador</dt><dd className="font-semibold truncate">{checkIn.caretakerName ?? 'Sin asignar'}</dd></div>
+        </dl>
+        {showCheckOut && (
+          <Button variant="outline" className="w-full mt-3 gap-2 h-11" onClick={() => handleCheckOut(checkIn)}>
+            <LogOut className="h-4 w-4" />
+            Registrar salida
+          </Button>
+        )}
+      </li>
+    );
   };
 
   const handleRowClick = (dogId: string) => {
@@ -132,7 +204,7 @@ export default function Attendance() {
           ) : checkIn.expectedCheckOut ? (
             <div className="flex items-center gap-1 text-sm">
               <CalendarCheck className="h-3 w-3" />
-              {format(new Date(checkIn.expectedCheckOut), 'HH:mm')}
+              {when(checkIn.expectedCheckOut)}
             </div>
           ) : (
             <span className="text-muted-foreground text-sm">-</span>
@@ -146,11 +218,11 @@ export default function Attendance() {
               className="gap-1"
               onClick={(e) => {
                 e.stopPropagation();
-                handleCheckOut(checkIn.dogName);
+                handleCheckOut(checkIn);
               }}
             >
               <LogOut className="h-3 w-3" />
-              Salida
+              Registrar salida
             </Button>
           </TableCell>
         )}
@@ -174,7 +246,7 @@ export default function Attendance() {
           <QuickCheckInModal>
             <Button variant="gradient" className="gap-2">
               <Plus className="h-4 w-4" />
-              Registrar Entrada
+              Registrar entrada
             </Button>
           </QuickCheckInModal>
         </div>
@@ -183,27 +255,27 @@ export default function Attendance() {
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
           <div className="glass-card p-4 text-center">
             <div className="text-3xl font-display font-bold text-foreground">
-              {mockCheckIns.filter((c) => c.status === 'active').length}
+              {activeCheckIns.length}
             </div>
-            <div className="text-sm text-muted-foreground">Activos Ahora</div>
+            <div className="text-sm text-muted-foreground">Activos ahora</div>
           </div>
           <div className="glass-card p-4 text-center">
             <div className="text-3xl font-display font-bold text-success">
-              {mockCheckIns.filter((c) => c.serviceType === 'daycare').length}
+              {activeCheckIns.filter((c) => c.serviceType === 'daycare').length}
             </div>
             <div className="text-sm text-muted-foreground">Guardería</div>
           </div>
           <div className="glass-card p-4 text-center">
             <div className="text-3xl font-display font-bold text-primary">
-              {mockCheckIns.filter((c) => c.serviceType === 'hotel').length}
+              {activeCheckIns.filter((c) => c.serviceType === 'hotel').length}
             </div>
             <div className="text-sm text-muted-foreground">Hotel</div>
           </div>
           <div className="glass-card p-4 text-center">
             <div className="text-3xl font-display font-bold text-foreground">
-              20
+              {CAPACITY - activeCheckIns.length}
             </div>
-            <div className="text-sm text-muted-foreground">Capacidad Total</div>
+            <div className="text-sm text-muted-foreground">Lugares libres de {CAPACITY}</div>
           </div>
         </div>
 
@@ -221,7 +293,15 @@ export default function Attendance() {
           </TabsList>
 
           <TabsContent value="active" className="mt-4">
-            <div className="glass-card overflow-hidden">
+            {activeCheckIns.length === 0 && (
+              <p className="glass-card p-6 text-center text-muted-foreground">
+                No hay perrihijos en la guardería. Usa “Registrar entrada”.
+              </p>
+            )}
+            <ul className="md:hidden space-y-3" aria-label="Perrihijos activos">
+              {currentActiveItems.map((checkIn) => renderCheckInCard(checkIn, true))}
+            </ul>
+            <div className={`glass-card overflow-hidden hidden ${activeCheckIns.length ? 'md:block' : ''}`}>
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -250,7 +330,24 @@ export default function Attendance() {
           </TabsContent>
 
           <TabsContent value="history" className="mt-4">
-            <div className="glass-card overflow-hidden">
+            <div className="flex justify-end mb-3">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  if (window.confirm('¿Reiniciar los datos de demostración? Se perderán las entradas y salidas registradas en este navegador.')) {
+                    attendanceStore.reset();
+                    toast.success('Datos de demostración reiniciados');
+                  }
+                }}
+              >
+                Reiniciar datos de demostración
+              </Button>
+            </div>
+            <ul className="md:hidden space-y-3" aria-label="Historial de asistencia">
+              {currentHistoryItems.map((checkIn) => renderCheckInCard(checkIn, false))}
+            </ul>
+            <div className="glass-card overflow-hidden hidden md:block">
               <Table>
                 <TableHeader>
                   <TableRow>

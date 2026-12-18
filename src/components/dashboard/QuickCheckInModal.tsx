@@ -20,6 +20,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { mockDogs, mockOwners, mockEmployees } from '@/data/mockData';
 import { Dog, Plus, Check, UserCheck } from 'lucide-react';
 import { toast } from 'sonner';
+import { attendanceStore } from '@/data/attendanceStore';
 
 interface QuickCheckInModalProps {
   children: React.ReactNode;
@@ -43,7 +44,21 @@ export function QuickCheckInModal({ children }: QuickCheckInModalProps) {
     const caretaker = mockEmployees.find((e) => e.id === selectedCaretaker);
     
     if (dog) {
-      toast.success(`¡${dog.name} registrado exitosamente! 🐕`, {
+      const owner = mockOwners.find((o) => o.id === dog.ownerId);
+      const created = attendanceStore.checkIn({
+        dogId: dog.id,
+        dogName: dog.name,
+        ownerName: owner ? `${owner.firstName} ${owner.lastName}` : '',
+        serviceType,
+        notes: notes || undefined,
+        caretakerId: caretaker?.id,
+        caretakerName: caretaker ? `${caretaker.firstName} ${caretaker.lastName}` : undefined,
+      });
+      if (!created) {
+        toast.error(`${dog.name} ya tiene una entrada activa.`, { description: 'Registra su salida antes de una nueva entrada.' });
+        return;
+      }
+      toast.success(`Entrada de ${dog.name} registrada`, {
         description: `Servicio: ${serviceType === 'hotel' ? 'Hotel' : 'Guardería'}${caretaker ? ` • Cuidador: ${caretaker.firstName}` : ''}`,
       });
       setOpen(false);
@@ -63,7 +78,7 @@ export function QuickCheckInModal({ children }: QuickCheckInModalProps) {
             <div className="p-2 rounded-xl gradient-warm">
               <Dog className="h-5 w-5 text-primary-foreground" />
             </div>
-            Quick Check-in
+            Entrada rápida
           </DialogTitle>
         </DialogHeader>
 

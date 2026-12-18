@@ -20,7 +20,7 @@ export function RecentCheckIns({ checkIns, maxDisplay = 10 }: RecentCheckInsProp
     <div className="glass-card p-6 animate-slide-up">
       <div className="flex items-center justify-between mb-6">
         <h3 className="text-lg font-display font-bold text-foreground">
-          Check-ins Recientes
+          Entradas recientes
         </h3>
         <Badge variant="secondary" className="gap-1">
           <Dog className="h-3 w-3" />

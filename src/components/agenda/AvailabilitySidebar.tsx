@@ -3,6 +3,7 @@ import { format, addDays, startOfWeek } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { Dog, Users } from 'lucide-react';
 import type { AgendaEvent } from '@/pages/Agenda';
+import { useAttendance } from '@/data/attendanceStore';
 
 interface Props {
   currentDate: Date;
@@ -29,7 +30,7 @@ function getBarColor(pct: number) {
 export default function AvailabilitySidebar({ currentDate, view, events }: Props) {
   const todayStr = format(new Date(), 'yyyy-MM-dd');
   const todayData = mockAvailability.find((d) => d.fecha === todayStr);
-  const activosAhora = todayData?.ocupados ?? 0;
+  const activosAhora = useAttendance().filter((c) => c.status === 'active').length;
   const libresHoy = (todayData?.maxima ?? 20) - activosAhora;
 
   const days = useMemo(() => {
